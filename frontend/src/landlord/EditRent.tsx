@@ -64,7 +64,7 @@ export function EditRent({
       <button type="button" onClick={onCancel}>
         Cancel
       </button>
-      {status && <p>{status}</p>}
+      {status && <p role="status">{status}</p>}
     </form>
   );
 }
