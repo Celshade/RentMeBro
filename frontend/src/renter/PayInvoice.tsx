@@ -255,7 +255,7 @@ function PayInvoiceCashApp({
             )
           </p>
         )}
-        <p>Waiting for payment...</p>
+        <p role="status">Waiting for payment...</p>
         <button type="button" onClick={handleCancel} disabled={cancelling}>
           {cancelling ? 'Cancelling...' : 'Cancel payment'}
         </button>
@@ -268,14 +268,21 @@ function PayInvoiceCashApp({
   return (
     <div>
       {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={handlePay} disabled={submitting}>
-        {submitting ? 'Starting...' : 'Pay with Cash App'}
-      </button>
-      {canCancel && (
-        <button type="button" onClick={handleCancel} disabled={cancelling}>
-          {cancelling ? 'Cancelling...' : 'Cancel payment'}
+      <div className="pay-invoice__actions">
+        <button
+          type="button"
+          className="button--primary"
+          onClick={handlePay}
+          disabled={submitting}
+        >
+          {submitting ? 'Starting...' : 'Pay with Cash App'}
         </button>
-      )}
+        {canCancel && (
+          <button type="button" onClick={handleCancel} disabled={cancelling}>
+            {cancelling ? 'Cancelling...' : 'Cancel payment'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -379,12 +386,16 @@ export function PayInvoice({
         </p>
       )}
       {hasBtcOption && (
-        <div className="pay-invoice__mode-toggle">
+        <div
+          className="pay-invoice__mode-toggle"
+          role="group"
+          aria-label="Payment method"
+        >
           {!cardOwesNothing && (
             <button
               type="button"
               onClick={() => setMode('cashapp')}
-              disabled={mode === 'cashapp'}
+              aria-pressed={mode === 'cashapp'}
             >
               Pay with Cash App
             </button>
@@ -392,7 +403,7 @@ export function PayInvoice({
           <button
             type="button"
             onClick={() => setMode('btc')}
-            disabled={mode === 'btc'}
+            aria-pressed={mode === 'btc'}
           >
             Pay with BTC
           </button>
@@ -407,7 +418,7 @@ export function PayInvoice({
                 checked={payFull}
                 onChange={(e) => setPayFull(e.target.checked)}
               />
-              Pay full balance by card instead -- $
+              Pay full balance by card instead — $
               {formatMoney(invoice.card_full_owed_usd)}
             </label>
           ) : (
