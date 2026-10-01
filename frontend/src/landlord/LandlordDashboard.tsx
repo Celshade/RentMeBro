@@ -85,7 +85,7 @@ export function LandlordDashboard({
     }
   }
 
-  if (leases === null) return null;
+  if (leases === null) return <p className="empty-state">Loading…</p>;
 
   if (showPaymentSettings) {
     return (
