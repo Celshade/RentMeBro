@@ -273,6 +273,12 @@ export function RenterDashboard({
                       {invoice.status !== 'paid' && (
                         <button
                           type="button"
+                          className={
+                            payingInvoiceId === invoice.id
+                              ? undefined
+                              : 'button--primary'
+                          }
+                          aria-expanded={payingInvoiceId === invoice.id}
                           onClick={() =>
                             payingInvoiceId === invoice.id
                               ? closePayPanel()
