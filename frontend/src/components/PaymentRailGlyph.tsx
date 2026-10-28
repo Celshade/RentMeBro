@@ -1,5 +1,5 @@
 /** A payment rail an invoice line item can be paid or settled on. */
-export type Rail = 'btc' | 'card' | 'cash' | 'check' | 'other';
+export type Rail = 'btc' | 'card' | 'cash' | 'cashapp' | 'check' | 'other';
 
 
 /** Default tooltip/screen-reader text for each rail, unsettled. */
@@ -7,6 +7,7 @@ const DEFAULT_LABEL: Record<Rail, string> = {
   btc: 'Payable in Bitcoin',
   card: 'Payable by card (Cash App)',
   cash: 'Paid in cash',
+  cashapp: 'Paid by Cash App',
   check: 'Paid by check',
   other: 'Paid by another method',
 };
@@ -17,22 +18,31 @@ const SETTLED_DEFAULT_LABEL: Record<Rail, string> = {
   btc: 'Paid in Bitcoin',
   card: 'Paid by card (Cash App)',
   cash: 'Paid in cash',
+  cashapp: 'Paid by Cash App',
   check: 'Paid by check',
   other: 'Paid by another method',
 };
 
 
 /** Short label for a manual rail, shown in its settled badge. */
-export const MANUAL_RAIL_LABEL: Record<'cash' | 'check' | 'other', string> = {
+export const MANUAL_RAIL_LABEL: Record<
+  'cash' | 'cashapp' | 'check' | 'other',
+  string
+> = {
   cash: 'Cash',
+  cashapp: 'Cash App',
   check: 'Check',
   other: 'Other',
 };
 
 
 /** Emoji identifying a manual rail in its settled badge. */
-export const MANUAL_RAIL_EMOJI: Record<'cash' | 'check' | 'other', string> = {
+export const MANUAL_RAIL_EMOJI: Record<
+  'cash' | 'cashapp' | 'check' | 'other',
+  string
+> = {
   cash: '💵',
+  cashapp: '📱',
   check: '🧾',
   other: '📝',
 };
@@ -61,8 +71,8 @@ export function SettledCheckmark() {
  * single `SettledCheckmark` after the whole settled-rail group.
  * @param props.rail - Which rail to render: 'btc' for the ₿ glyph,
  *   'card' for an inline card icon representing Cash App, 'cash' for
- *   a coin icon, 'check' for a check icon, or 'other' for a generic
- *   marker.
+ *   a coin icon (also used for 'cashapp'), 'check' for a check icon,
+ *   or 'other' for a generic marker.
  * @param props.label - Tooltip/screen-reader text. Defaults to a
  *   rail-appropriate description.
  * @param props.settled - Marks the glyph as a completed payment rather
@@ -81,7 +91,11 @@ export function PaymentRailGlyph({
   const text =
     label ?? (settled ? SETTLED_DEFAULT_LABEL : DEFAULT_LABEL)[rail];
   const className = `rail-glyph rail-glyph--${rail}`;
-  const isManualRail = rail === 'cash' || rail === 'check' || rail === 'other';
+  const isManualRail =
+    rail === 'cash' ||
+    rail === 'cashapp' ||
+    rail === 'check' ||
+    rail === 'other';
   if (settled && isManualRail) {
     return (
       <span className={className} title={text} aria-label={text}>
@@ -106,7 +120,7 @@ export function PaymentRailGlyph({
           <rect x="2" y="5" width="20" height="14" rx="2" />
           <line x1="2" y1="10" x2="22" y2="10" />
         </svg>
-      ) : rail === 'cash' ? (
+      ) : rail === 'cash' || rail === 'cashapp' ? (
         <svg
           viewBox="0 0 24 24"
           width="1em"
