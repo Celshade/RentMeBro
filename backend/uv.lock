@@ -624,7 +624,6 @@ dependencies = [
     { name = "gunicorn" },
     { name = "psycopg", extra = ["binary"] },
     { name = "requests" },
-    { name = "stripe" },
     { name = "whitenoise" },
 ]
 
@@ -636,6 +635,9 @@ dev = [
     { name = "pytest-django" },
     { name = "pytest-mock" },
     { name = "ruff" },
+]
+stripe = [
+    { name = "stripe" },
 ]
 
 [package.metadata]
@@ -651,7 +653,6 @@ requires-dist = [
     { name = "gunicorn", specifier = ">=23.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.4" },
     { name = "requests", specifier = ">=2.32.5" },
-    { name = "stripe", specifier = ">=15.3.0" },
     { name = "whitenoise", specifier = ">=6.11.0" },
 ]
 
@@ -664,6 +665,7 @@ dev = [
     { name = "pytest-mock", specifier = ">=3.15.1" },
     { name = "ruff", specifier = ">=0.15.22" },
 ]
+stripe = [{ name = "stripe", specifier = ">=15.3.0" }]
 
 [[package]]
 name = "requests"
