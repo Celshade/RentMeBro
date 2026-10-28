@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { STRIPE_ENABLED } from '../api/features';
 import {
   BTC_IRREVERSIBILITY_WARNING,
   formatBillingPeriod,
@@ -366,9 +367,9 @@ export function InvoiceDetail({
   const [lockError, setLockError] = useState<string | null>(null);
   const [nudgeAttach, setNudgeAttach] = useState(false);
   const [markPaidItemId, setMarkPaidItemId] = useState<number | null>(null);
-  const [markPaidRail, setMarkPaidRail] = useState<'cash' | 'check' | 'other'>(
-    'cash'
-  );
+  const [markPaidRail, setMarkPaidRail] = useState<
+    'cash' | 'cashapp' | 'check' | 'other'
+  >('cash');
   const [markPaidNote, setMarkPaidNote] = useState('');
   const [markPaidSubmitting, setMarkPaidSubmitting] = useState(false);
   const [markPaidError, setMarkPaidError] = useState<string | null>(null);
@@ -543,7 +544,7 @@ export function InvoiceDetail({
               <span className="stat-tile__value--muted">—</span>
             )}
           </span>
-          {invoice.is_split_payment && (
+          {STRIPE_ENABLED && invoice.is_split_payment && (
             <span className="stat-tile__meta">
               <PaymentRailGlyph rail="btc" label="Payable in Bitcoin" /> $
               {formatMoney(invoice.btc_portion_usd)} ·{' '}
@@ -638,10 +639,13 @@ export function InvoiceDetail({
                     <BtcTxLink txid={itemTxid} pending={!settlement} />
                   )}
                   {settlement &&
-                    ['cash', 'check', 'other'].includes(settlement.rail) &&
+                    ['cash', 'cashapp', 'check', 'other'].includes(
+                      settlement.rail
+                    ) &&
                     (() => {
                       const manualRail = settlement.rail as
                         | 'cash'
+                        | 'cashapp'
                         | 'check'
                         | 'other';
                       const manualLabel =
@@ -677,7 +681,9 @@ export function InvoiceDetail({
                     >
                       <option value="">Any method</option>
                       <option value="btc">BTC only</option>
-                      <option value="card">Card only</option>
+                      <option value="card" disabled={!STRIPE_ENABLED}>
+                        Card only{!STRIPE_ENABLED && ' (Unavailable)'}
+                      </option>
                     </select>
                   )}
                 </span>
@@ -698,11 +704,12 @@ export function InvoiceDetail({
                 value={markPaidRail}
                 onChange={(e) =>
                   setMarkPaidRail(
-                    e.target.value as 'cash' | 'check' | 'other'
+                    e.target.value as 'cash' | 'cashapp' | 'check' | 'other'
                   )
                 }
               >
                 <option value="cash">Cash</option>
+                <option value="cashapp">Cash App</option>
                 <option value="check">Check</option>
                 <option value="other">Other</option>
               </select>
