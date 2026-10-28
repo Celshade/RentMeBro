@@ -930,6 +930,19 @@ class TestMarkLineItemPaidManually:
         assert settlement.amount_usd == Decimal("100")
         assert list(settlement.line_items.all()) == [rent]
 
+    def test_cashapp_is_a_valid_manual_rail(self):
+        invoice = _onboarded_invoice()
+        rent = InvoiceLineItemFactory(invoice=invoice, amount=Decimal("100"))
+
+        result = mark_line_item_paid_manually(
+            invoice, rent.id, "cashapp", note="$landlord"
+        )
+
+        assert result.status == Invoice.Status.PAID
+        settlement = result.settlements.get()
+        assert settlement.rail == InvoiceSettlement.Rail.CASHAPP
+        assert settlement.note == "$landlord"
+
     def test_marks_last_unpaid_item_paid_and_resolves_paid(self):
         invoice = _onboarded_invoice()
         rent = InvoiceLineItemFactory(invoice=invoice, amount=Decimal("100"))
