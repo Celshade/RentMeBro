@@ -301,6 +301,7 @@ def _consume_btc_credit(
 
 _MANUAL_RAILS = frozenset({
     InvoiceSettlement.Rail.CASH,
+    InvoiceSettlement.Rail.CASHAPP,
     InvoiceSettlement.Rail.CHECK,
     InvoiceSettlement.Rail.OTHER,
 })
@@ -327,7 +328,7 @@ def mark_line_item_paid_manually(
     Args:
         invoice: The invoice the line item belongs to.
         line_item_id: The line item being marked paid.
-        rail: 'cash', 'check', or 'other'.
+        rail: 'cash', 'cashapp', 'check', or 'other'.
         note: An optional free-text note (e.g. a check number).
 
     Returns:
