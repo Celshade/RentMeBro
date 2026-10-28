@@ -16,11 +16,15 @@ dependencies = [
     "gunicorn>=23.0.0",
     "psycopg[binary]>=3.3.4",
     "requests>=2.32.5",
-    "stripe>=15.3.0",
     "whitenoise>=6.11.0",
 ]
 
 [dependency-groups]
+# Dormant while Stripe is disabled (v0.1): not installed in production.
+# CI and anyone running the Stripe tests add it with `--group stripe`.
+stripe = [
+    "stripe>=15.3.0",
+]
 dev = [
     "factory-boy>=3.3.3",
     "pytest>=9.1.1",
