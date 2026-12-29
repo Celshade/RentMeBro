@@ -1,23 +1,42 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 import { formatUserName } from '../api/format';
-import type { BtcSettings, ConnectStatus, Lease } from '../api/types';
+import type { BtcSettings, Lease } from '../api/types';
 import { BtcPaymentSettings } from './BtcPaymentSettings';
 import { CreateLease } from './CreateLease';
 import { LeaseDashboard } from './LeaseDashboard';
-import { StripeConnectSettings } from './StripeConnectSettings';
+// Stripe disabled (v0.1): re-enable by restoring these imports, the
+// commented-out Stripe state/effects/handlers below, and the Stripe
+// controls in the toolbars (see `STRIPE_ENABLED` in `api/features.ts`).
+// import type { ConnectStatus } from '../api/types';
+// import { StripeConnectSettings } from './StripeConnectSettings';
+
+
+// Stripe disabled (v0.1): re-enable by uncommenting.
+// /**
+//  * Short label summarizing the landlord's Stripe Connect status, for a
+//  * badge next to the "Stripe Payments" button.
+//  * @param status - The fetched connect status, or null while loading.
+//  */
+// function paymentsStatusLabel(status: ConnectStatus | null): string | null {
+//   if (status === null) return null;
+//   if (status.charges_enabled) return 'Connected';
+//   if (status.connected) return 'Setup pending';
+//   return 'Set up payments';
+// }
 
 
 /**
- * Short label summarizing the landlord's Stripe Connect status, for a
- * badge next to the "Stripe Payments" button.
- * @param status - The fetched connect status, or null while loading.
+ * Greyed-out stand-in for the "Stripe Payments" button while Stripe is
+ * disabled (v0.1).
  */
-function paymentsStatusLabel(status: ConnectStatus | null): string | null {
-  if (status === null) return null;
-  if (status.charges_enabled) return 'Connected';
-  if (status.connected) return 'Setup pending';
-  return 'Set up payments';
+function StripePaymentsUnavailableButton() {
+  return (
+    <button type="button" className="button--stripe" disabled>
+      Stripe Payments
+      <span className="badge">Unavailable</span>
+    </button>
+  );
 }
 
 
@@ -48,13 +67,14 @@ export function LandlordDashboard({
   const [leases, setLeases] = useState<Lease[] | null>(null);
   const [selectedLeaseId, setSelectedLeaseId] = useState<number | null>(null);
   const [addingLease, setAddingLease] = useState(false);
-  const [showPaymentSettings, setShowPaymentSettings] = useState(false);
   const [showBtcSettings, setShowBtcSettings] = useState(false);
-  const [connectStatus, setConnectStatus] = useState<ConnectStatus | null>(
-    null
-  );
   const [btcSettings, setBtcSettings] = useState<BtcSettings | null>(null);
-  const [refreshingConnect, setRefreshingConnect] = useState(false);
+  // Stripe disabled (v0.1): re-enable by uncommenting.
+  // const [showPaymentSettings, setShowPaymentSettings] = useState(false);
+  // const [connectStatus, setConnectStatus] = useState<ConnectStatus | null>(
+  //   null
+  // );
+  // const [refreshingConnect, setRefreshingConnect] = useState(false);
 
   useEffect(() => {
     apiFetch<Lease[]>('/api/leases/').then((fetched) => {
@@ -63,43 +83,47 @@ export function LandlordDashboard({
     });
   }, []);
 
-  useEffect(() => {
-    apiFetch<ConnectStatus>('/api/payments/connect/status/').then(
-      setConnectStatus
-    );
-  }, [showPaymentSettings]);
+  // Stripe disabled (v0.1): re-enable by uncommenting.
+  // useEffect(() => {
+  //   apiFetch<ConnectStatus>('/api/payments/connect/status/').then(
+  //     setConnectStatus
+  //   );
+  // }, [showPaymentSettings]);
 
   useEffect(() => {
     apiFetch<BtcSettings>('/api/payments/btc/settings/').then(setBtcSettings);
   }, [showBtcSettings]);
 
-  async function handleRefreshConnect() {
-    setRefreshingConnect(true);
-    try {
-      const fresh = await apiFetch<ConnectStatus>(
-        '/api/payments/connect/status/?refresh=true'
-      );
-      setConnectStatus(fresh);
-    } finally {
-      setRefreshingConnect(false);
-    }
-  }
+  // Stripe disabled (v0.1): re-enable by uncommenting.
+  // async function handleRefreshConnect() {
+  //   setRefreshingConnect(true);
+  //   try {
+  //     const fresh = await apiFetch<ConnectStatus>(
+  //       '/api/payments/connect/status/?refresh=true'
+  //     );
+  //     setConnectStatus(fresh);
+  //   } finally {
+  //     setRefreshingConnect(false);
+  //   }
+  // }
 
-  if (leases === null) return null;
+  if (leases === null) return <p className="empty-state">Loading…</p>;
 
-  if (showPaymentSettings) {
-    return (
-      <StripeConnectSettings
-        onClose={() => setShowPaymentSettings(false)}
-      />
-    );
-  }
+  // Stripe disabled (v0.1): re-enable by uncommenting.
+  // if (showPaymentSettings) {
+  //   return (
+  //     <StripeConnectSettings
+  //       onClose={() => setShowPaymentSettings(false)}
+  //     />
+  //   );
+  // }
 
   if (showBtcSettings) {
     return <BtcPaymentSettings onClose={() => setShowBtcSettings(false)} />;
   }
 
-  const paymentsLabel = paymentsStatusLabel(connectStatus);
+  // Stripe disabled (v0.1): re-enable by uncommenting.
+  // const paymentsLabel = paymentsStatusLabel(connectStatus);
   const btcLabel = btcStatusLabel(btcSettings);
 
   function handleLeaseCreated(lease: Lease) {
@@ -129,33 +153,10 @@ export function LandlordDashboard({
         <div className="dashboard-toolbar">
           <h1>Your renters</h1>
           <div className="dashboard-toolbar__actions">
-            <button
-              type="button"
-              className="button--stripe"
-              onClick={() => setShowPaymentSettings(true)}
-            >
-              Stripe Payments
-              {paymentsLabel && (
-                <span
-                  className={
-                    connectStatus?.charges_enabled
-                      ? 'badge badge--connected'
-                      : 'badge'
-                  }
-                >
-                  {paymentsLabel}
-                </span>
-              )}
-            </button>
-            {connectStatus?.connected && !connectStatus.charges_enabled && (
-              <button
-                type="button"
-                onClick={handleRefreshConnect}
-                disabled={refreshingConnect}
-              >
-                {refreshingConnect ? 'Refreshing...' : 'Refresh status'}
-              </button>
-            )}
+            {/* Stripe disabled (v0.1): re-enable by restoring the
+               Stripe Payments button and Refresh status controls here
+               (see the git history of this block). */}
+            <StripePaymentsUnavailableButton />
             <button
               type="button"
               className="button--btc"
@@ -205,33 +206,10 @@ export function LandlordDashboard({
               ← All renters
             </button>
           )}
-          <button
-            type="button"
-            className="button--stripe"
-            onClick={() => setShowPaymentSettings(true)}
-          >
-            Stripe Payments
-            {paymentsLabel && (
-              <span
-                className={
-                  connectStatus?.charges_enabled
-                    ? 'badge badge--connected'
-                    : 'badge'
-                }
-              >
-                {paymentsLabel}
-              </span>
-            )}
-          </button>
-          {connectStatus?.connected && !connectStatus.charges_enabled && (
-            <button
-              type="button"
-              onClick={handleRefreshConnect}
-              disabled={refreshingConnect}
-            >
-              {refreshingConnect ? 'Refreshing...' : 'Refresh status'}
-            </button>
-          )}
+          {/* Stripe disabled (v0.1): re-enable by restoring the Stripe
+             Payments button and Refresh status controls here (see the
+             git history of this block). */}
+          <StripePaymentsUnavailableButton />
           <button
             type="button"
             className="button--btc"

@@ -239,7 +239,7 @@ export interface InvoiceLineItem {
  */
 export interface InvoiceSettlement {
   id: number;
-  rail: 'btc' | 'card' | 'cash' | 'check' | 'other';
+  rail: 'btc' | 'card' | 'cash' | 'cashapp' | 'check' | 'other';
   txid: string;
   line_items: number[];
   amount_usd: string;

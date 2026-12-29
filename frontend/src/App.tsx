@@ -1,6 +1,8 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { apiFetch } from './api/client';
+import { type ReactNode, useCallback, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+// Stripe disabled (v0.1): the StripeReturn component below also needs
+// `useEffect` (react), `useNavigate` (react-router-dom) and `apiFetch`
+// (./api/client) back when re-enabled.
 import { formatUserName } from './api/format';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { RequestMagicLink } from './auth/RequestMagicLink';
@@ -102,27 +104,30 @@ function Home({
 }
 
 
-/**
- * Landing page for the Stripe Connect onboarding redirect (both the
- * "return" and "refresh" AccountLink URLs land here). Forces a live
- * refresh of the landlord's connect status — rather than waiting on
- * the account.updated webhook, which can lag behind this redirect —
- * then sends them back to the dashboard so its "Payments" badge
- * reflects the up-to-date status.
- */
-function StripeReturn() {
-  const navigate = useNavigate();
+// Stripe disabled (v0.1): re-enable by uncommenting this component and
+// its two routes in `App` below.
+// /**
+//  * Landing page for the Stripe Connect onboarding redirect (both the
+//  * "return" and "refresh" AccountLink URLs land here). Forces a live
+//  * refresh of the landlord's connect status — rather than waiting on
+//  * the account.updated webhook, which can lag behind this redirect —
+//  * then sends them back to the dashboard so its "Payments" badge
+//  * reflects the up-to-date status.
+//  */
+// function StripeReturn() {
+//   const navigate = useNavigate();
+//
+//   useEffect(() => {
+//     apiFetch('/api/payments/connect/status/?refresh=true').finally(() =>
+//       navigate('/', { replace: true })
+//     );
+//   }, [navigate]);
+//
+//   return (
+//     <AppShell>{() => <p>Finishing Stripe setup...</p>}</AppShell>
+//   );
+// }
 
-  useEffect(() => {
-    apiFetch('/api/payments/connect/status/?refresh=true').finally(() =>
-      navigate('/', { replace: true })
-    );
-  }, [navigate]);
-
-  return (
-    <AppShell>{() => <p>Finishing Stripe setup...</p>}</AppShell>
-  );
-}
 
 function App() {
   return (
@@ -151,8 +156,8 @@ function App() {
           />
           <Route path="/login" element={<RequestMagicLink />} />
           <Route path="/auth/verify" element={<VerifyMagicLink />} />
-          <Route path="/landlord/stripe/return" element={<StripeReturn />} />
-          <Route path="/landlord/stripe/refresh" element={<StripeReturn />} />
+          {/* Stripe disabled (v0.1): re-enable the two StripeReturn
+              routes (/landlord/stripe/return and /refresh) here. */}
         </Routes>
       </AuthProvider>
     </ThemeProvider>

@@ -77,6 +77,7 @@ class InvoiceSettlement(models.Model):
         BTC = "btc", "Bitcoin"
         CARD = "card", "Card / Cash App"
         CASH = "cash", "Cash"
+        CASHAPP = "cashapp", "Cash App"
         CHECK = "check", "Check"
         OTHER = "other", "Other"
 

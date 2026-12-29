@@ -51,7 +51,7 @@ function priceForDate(
  * of opening it directly, for logging several days at once.
  * Otherwise, when `onDayClick` is given, clicking a day logs it (or
  * edits the existing entry, if any). With neither, the grid is
- * read-only.
+ * read-only. Today's date is underlined and marked `aria-current`.
  * @param props.logs - All driven-day logs for the renter.
  * @param props.onDayClick - Called with a date (YYYY-MM-DD) and its
  *   existing log, if any, when a day cell is clicked. Omit to render
@@ -101,6 +101,7 @@ export function DrivenDaysCalendar({
   lockedMonths?: Set<string>;
 }) {
   const today = new Date();
+  const todayKey = toDateKey(today);
   const [viewYear, setViewYear] = useState(initialYear ?? today.getFullYear());
   const [viewMonth, setViewMonth] = useState(
     initialMonth ?? today.getMonth()
@@ -135,14 +136,33 @@ export function DrivenDaysCalendar({
   return (
     <div className="driven-days-calendar">
       <div className="driven-days-calendar__header">
-        <button type="button" onClick={() => changeMonth(-1)}>
+        <button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => changeMonth(-1)}
+        >
           ‹
         </button>
-        <span>
+        <span aria-live="polite">
           {MONTH_NAMES[viewMonth]} {viewYear}
-          {isMonthLocked && ' 🔒'}
+          {isMonthLocked && (
+            <>
+              {' '}
+              <span
+                role="img"
+                aria-label="Locked: invoice drafted"
+                title="Locked: invoice drafted"
+              >
+                🔒
+              </span>
+            </>
+          )}
         </span>
-        <button type="button" onClick={() => changeMonth(1)}>
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => changeMonth(1)}
+        >
           ›
         </button>
       </div>
@@ -191,9 +211,14 @@ export function DrivenDaysCalendar({
                     : `${fractionLabel(log.day_fraction, log.half_leg)}` +
                       `${priceSuffix}${log.note ? ` — ${log.note}` : ''}`
                 : `Log ${dateKey}${priceSuffix}`;
+              // The visible content is just "12" plus a glyph, so
+              // interactive cells carry the date + title as their name.
+              const ariaLabel = log ? `${dateKey}: ${title}` : title;
+              const isToday = dateKey === todayKey;
               const isSelected = selectedDates?.has(dateKey) ?? false;
               const cellClass = [
                 'driven-days-calendar__cell',
+                isToday && 'driven-days-calendar__cell--today',
                 log?.kind === 'day_off' && 'driven-days-calendar__cell--day-off',
                 log?.kind === 'other_ride' &&
                   'driven-days-calendar__cell--other-ride',
@@ -238,6 +263,9 @@ export function DrivenDaysCalendar({
                     type="button"
                     className={cellClass}
                     title={title}
+                    aria-label={ariaLabel}
+                    aria-pressed={isSelected}
+                    aria-current={isToday ? 'date' : undefined}
                     onClick={() => activeOnToggleDate(dateKey)}
                   >
                     {dayNumber}
@@ -249,7 +277,12 @@ export function DrivenDaysCalendar({
               }
               if (!activeOnDayClick) {
                 return (
-                  <div key={dateKey} className={cellClass} title={title}>
+                  <div
+                    key={dateKey}
+                    className={cellClass}
+                    title={title}
+                    aria-current={isToday ? 'date' : undefined}
+                  >
                     {dayNumber}
                     {fractionBar}
                     {halfLegGlyph}
@@ -263,6 +296,8 @@ export function DrivenDaysCalendar({
                   type="button"
                   className={cellClass}
                   title={title}
+                  aria-label={ariaLabel}
+                  aria-current={isToday ? 'date' : undefined}
                   onClick={() => activeOnDayClick(dateKey, log)}
                 >
                   {dayNumber}
@@ -298,6 +333,11 @@ export function DrivenDaysCalendar({
                 const weekPriceSuffix = weekPrice
                   ? `$${weekPrice}/gal — `
                   : '';
+                const weekPriceTitle =
+                  (isPriced
+                    ? `Gas price set — ${weekPriceSuffix}`
+                    : 'Set gas price for ') +
+                  `${weekStartKey} through ${weekEndKey}`;
                 return (
                   <button
                     type="button"
@@ -307,12 +347,8 @@ export function DrivenDaysCalendar({
                         ? ' driven-days-calendar__week-price-btn--priced'
                         : '')
                     }
-                    title={
-                      (isPriced
-                        ? `Gas price set — ${weekPriceSuffix}`
-                        : 'Set gas price for ') +
-                      `${weekStartKey} through ${weekEndKey}`
-                    }
+                    title={weekPriceTitle}
+                    aria-label={weekPriceTitle}
                     onClick={() =>
                       activeOnSetWeekPrice(weekStartKey, weekEndKey)
                     }

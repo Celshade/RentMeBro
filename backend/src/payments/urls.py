@@ -3,9 +3,6 @@ from django.urls import path
 from payments.views import (
     BtcPriceView,
     BtcSettingsView,
-    ConnectOnboardingView,
-    ConnectStatusView,
-    ConnectWebhookView,
     InvoiceBtcAttachView,
     InvoiceBtcCancelView,
     InvoiceBtcCheckView,
@@ -15,40 +12,50 @@ from payments.views import (
     InvoiceBtcWatchView,
     InvoiceLineItemMarkPaidView,
     InvoiceLineItemPaymentLockView,
-    InvoicePaymentCancelView,
-    InvoicePaymentIntentView,
-    StripeWebhookView,
 )
 
+# Stripe disabled (v0.1): re-enable by uncommenting this import and the
+# Stripe routes below (the routes' definitions live in
+# `payments/stripe_views.py`).
+# from payments.stripe_views import (
+#     ConnectOnboardingView,
+#     ConnectStatusView,
+#     ConnectWebhookView,
+#     InvoicePaymentCancelView,
+#     InvoicePaymentIntentView,
+#     StripeWebhookView,
+# )
+
 urlpatterns = [
-    path(
-        "invoices/<int:invoice_id>/pay/",
-        InvoicePaymentIntentView.as_view(),
-        name="invoice-pay",
-    ),
-    path(
-        "invoices/<int:invoice_id>/pay/cancel/",
-        InvoicePaymentCancelView.as_view(),
-        name="invoice-pay-cancel",
-    ),
-    path(
-        "stripe/webhook/", StripeWebhookView.as_view(), name="stripe-webhook"
-    ),
-    path(
-        "stripe/connect-webhook/",
-        ConnectWebhookView.as_view(),
-        name="stripe-connect-webhook",
-    ),
-    path(
-        "payments/connect/onboard/",
-        ConnectOnboardingView.as_view(),
-        name="connect-onboard",
-    ),
-    path(
-        "payments/connect/status/",
-        ConnectStatusView.as_view(),
-        name="connect-status",
-    ),
+    # Stripe disabled (v0.1): re-enable by uncommenting these routes.
+    # path(
+    #     "invoices/<int:invoice_id>/pay/",
+    #     InvoicePaymentIntentView.as_view(),
+    #     name="invoice-pay",
+    # ),
+    # path(
+    #     "invoices/<int:invoice_id>/pay/cancel/",
+    #     InvoicePaymentCancelView.as_view(),
+    #     name="invoice-pay-cancel",
+    # ),
+    # path(
+    #     "stripe/webhook/", StripeWebhookView.as_view(), name="stripe-webhook"
+    # ),
+    # path(
+    #     "stripe/connect-webhook/",
+    #     ConnectWebhookView.as_view(),
+    #     name="stripe-connect-webhook",
+    # ),
+    # path(
+    #     "payments/connect/onboard/",
+    #     ConnectOnboardingView.as_view(),
+    #     name="connect-onboard",
+    # ),
+    # path(
+    #     "payments/connect/status/",
+    #     ConnectStatusView.as_view(),
+    #     name="connect-status",
+    # ),
     path(
         "payments/btc/settings/",
         BtcSettingsView.as_view(),

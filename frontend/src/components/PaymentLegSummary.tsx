@@ -3,12 +3,13 @@ import type { InvoiceLineItem } from '../api/types';
 import { PaymentRailGlyph } from './PaymentRailGlyph';
 
 const RAIL_HEADING: Record<
-  'btc' | 'card' | 'cash' | 'check' | 'other',
+  'btc' | 'card' | 'cash' | 'cashapp' | 'check' | 'other',
   string
 > = {
   btc: "You're paying with Bitcoin",
   card: "You're paying by card",
   cash: 'Paid in cash',
+  cashapp: 'Paid by Cash App',
   check: 'Paid by check',
   other: 'Paid by another method',
 };
@@ -44,7 +45,7 @@ export function PaymentLegSummary({
   note,
   heading,
 }: {
-  rail: 'btc' | 'card' | 'cash' | 'check' | 'other';
+  rail: 'btc' | 'card' | 'cash' | 'cashapp' | 'check' | 'other';
   lineItems: InvoiceLineItem[];
   itemIds: number[];
   totalUsd: string;

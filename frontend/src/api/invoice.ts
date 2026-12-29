@@ -2,6 +2,7 @@ import {
   MANUAL_RAIL_LABEL,
   type Rail,
 } from '../components/PaymentRailGlyph';
+import { STRIPE_ENABLED } from './features';
 import { formatMoney } from './format';
 import type { Invoice, InvoiceLineItem, InvoiceSettlement } from './types';
 
@@ -62,7 +63,14 @@ export function settlementForLineItem(
 
 /** Stable display order for settled-rail glyphs, so a row's glyphs
  * never reshuffle between renders. */
-const RAIL_ORDER: Rail[] = ['btc', 'card', 'cash', 'check', 'other'];
+const RAIL_ORDER: Rail[] = [
+  'btc',
+  'card',
+  'cash',
+  'cashapp',
+  'check',
+  'other',
+];
 
 
 /**
@@ -72,7 +80,7 @@ const RAIL_ORDER: Rail[] = ['btc', 'card', 'cash', 'check', 'other'];
  * covers what's still payable.
  * @param invoice - The invoice to check.
  * @returns The distinct rails across `invoice.settlements`, in a
- *   stable `btc, card, cash, check, other` order. A split or
+ *   stable `btc, card, cash, cashapp, check, other` order. A split or
  *   multi-round payment naturally dedupes to one entry per rail.
  */
 export function settledRails(invoice: Invoice): Rail[] {
@@ -89,7 +97,7 @@ export function settledRails(invoice: Invoice): Rail[] {
  *   figure so a multi-rail settlement shows its per-rail split.
  * @returns "Paid in Bitcoin" / "Paid by card (Cash App)" for btc/card,
  *   or the manual rail's shared label (from `PaymentRailGlyph`) for
- *   cash/check/other -- with "$X " prefixed when `amountUsd` is given.
+ *   cash/cashapp/check/other -- with "$X " prefixed when `amountUsd` is given.
  */
 export function settledRailLabel(rail: Rail, amountUsd?: string): string {
   const prefix = amountUsd === undefined ? '' : `$${formatMoney(amountUsd)} `;
@@ -141,7 +149,8 @@ export function amountDueUsd(invoice: Invoice): string {
  *   locked to card-only, and it's either locked to BTC-only or
  *   explicitly assigned via `btc_line_items` -- assignment is
  *   binding, so an unassigned item never reads as BTC-payable. `card`
- *   is true whenever the item isn't locked to BTC-only.
+ *   is true whenever the item isn't locked to BTC-only -- and always
+ *   false while Stripe is disabled (`STRIPE_ENABLED`).
  */
 export function lineItemRails(
   invoice: Invoice,
@@ -153,7 +162,7 @@ export function lineItemRails(
       item.payment_lock !== 'card' &&
       (item.payment_lock === 'btc' ||
         invoice.btc_line_items.includes(item.id)),
-    card: item.payment_lock !== 'btc',
+    card: STRIPE_ENABLED && item.payment_lock !== 'btc',
   };
 }
 
@@ -197,7 +206,8 @@ export type RailCoverage = 'none' | 'partial' | 'full';
  * in X" without re-deriving scope client-side.
  * @param invoice - The invoice to check.
  * @returns For each rail, 'none' if it doesn't scope any unpaid item,
- *   'full' if its scope is every unpaid item, 'partial' otherwise.
+ *   'full' if its scope is every unpaid item, 'partial' otherwise. The
+ *   card rail is always 'none' while Stripe is disabled.
  *   Compares the server's `btc_scope_line_items` /
  *   `stripe_scope_line_items` against the unpaid item ids -- see
  *   `Invoice.btc_scope_line_items` for what "scope" means.
@@ -218,7 +228,9 @@ export function railCoverage(invoice: Invoice): {
 
   return {
     btc: coverageFor(invoice.btc_scope_line_items),
-    card: coverageFor(invoice.stripe_scope_line_items),
+    card: STRIPE_ENABLED
+      ? coverageFor(invoice.stripe_scope_line_items)
+      : 'none',
   };
 }
 

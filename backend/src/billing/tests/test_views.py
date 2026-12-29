@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.tests.factories import LandlordFactory, UserFactory
+from billing import views as billing_views
 from billing.models import Invoice, InvoiceLineItem
 from billing.tests.factories import (
     BillingPeriodFactory,
@@ -751,8 +752,8 @@ class TestInvoiceViewSetRetrieve:
         assert response.status_code == 200
         mock_check.assert_called_once()
 
-    def test_self_heals_a_stale_card_round(
-        self, mocker, landlord_client, landlord, renter
+    def test_stale_card_round_is_not_polled_while_stripe_disabled(
+        self, landlord_client, landlord, renter
     ):
         billing_period = BillingPeriodFactory(
             landlord=landlord, renter=renter
@@ -764,84 +765,13 @@ class TestInvoiceViewSetRetrieve:
                 timezone.now() - timedelta(minutes=1)
             ),
         )
-        mock_refresh = mocker.patch(
-            "billing.views.refresh_card_payment_state", return_value=invoice
-        )
 
         response = landlord_client.get(
             reverse("invoice-detail", args=[invoice.id])
         )
 
         assert response.status_code == 200
-        mock_refresh.assert_called_once_with(invoice)
-
-    def test_does_not_refresh_a_live_card_round(
-        self, mocker, landlord_client, landlord, renter
-    ):
-        billing_period = BillingPeriodFactory(
-            landlord=landlord, renter=renter
-        )
-        invoice = InvoiceFactory(
-            billing_period=billing_period,
-            stripe_intent_status="requires_action",
-            stripe_round_expires_at=(
-                timezone.now() + timedelta(minutes=1)
-            ),
-        )
-        mock_refresh = mocker.patch(
-            "billing.views.refresh_card_payment_state"
-        )
-
-        response = landlord_client.get(
-            reverse("invoice-detail", args=[invoice.id])
-        )
-
-        assert response.status_code == 200
-        mock_refresh.assert_not_called()
-
-    def test_does_not_refresh_a_terminal_card_round(
-        self, mocker, landlord_client, landlord, renter
-    ):
-        billing_period = BillingPeriodFactory(
-            landlord=landlord, renter=renter
-        )
-        invoice = InvoiceFactory(
-            billing_period=billing_period,
-            stripe_intent_status="succeeded",
-            stripe_round_expires_at=None,
-        )
-        mock_refresh = mocker.patch(
-            "billing.views.refresh_card_payment_state"
-        )
-
-        response = landlord_client.get(
-            reverse("invoice-detail", args=[invoice.id])
-        )
-
-        assert response.status_code == 200
-        mock_refresh.assert_not_called()
-
-    def test_does_not_refresh_on_list(
-        self, mocker, landlord_client, landlord, renter
-    ):
-        billing_period = BillingPeriodFactory(
-            landlord=landlord, renter=renter
-        )
-        InvoiceFactory(
-            billing_period=billing_period,
-            stripe_intent_status="requires_action",
-            stripe_round_expires_at=(
-                timezone.now() - timedelta(minutes=1)
-            ),
-        )
-        mock_refresh = mocker.patch(
-            "billing.views.refresh_card_payment_state"
-        )
-
-        response = landlord_client.get(reverse("invoice-list"))
-
-        assert response.status_code == 200
-        mock_refresh.assert_not_called()
+        assert not hasattr(billing_views, "refresh_card_payment_state")
 
 
 class TestInvoiceViewSetWeeks:

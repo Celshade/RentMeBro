@@ -32,7 +32,11 @@ from billing.serializers import (
     PeriodPreviewSerializer,
     RenterLookupQuerySerializer,
 )
-from payments.services import check_btc_payment, refresh_card_payment_state
+from payments.services import check_btc_payment
+
+# Stripe disabled (v0.1): re-enable by importing
+# `refresh_card_payment_state` from `payments.stripe_services` and
+# restoring the stale-card-round poll in `InvoiceViewSet.retrieve`.
 
 
 class LeaseViewSet(viewsets.ModelViewSet):
@@ -156,10 +160,8 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
         belongs to the renter explicitly restarting a watch, not to a
         landlord opening a page).
 
-        Likewise, a stale card round (its local expiry lapsed, or was
-        never learned) gets one Stripe poll so an abandoned Cash App
-        attempt unlocks its line item instead of showing frozen
-        forever -- see `Invoice.card_round_is_stale`.
+        While Stripe is disabled (v0.1) a stale card round is not
+        polled; see the note beside the `payments` import above.
 
         Deliberately not on `list`, which would otherwise fan out to
         one external request per invoice on a dashboard page load.
@@ -167,8 +169,9 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
         invoice = self.get_object()
         if invoice.btc_address and invoice.btc_txid:
             invoice = check_btc_payment(invoice)
-        if invoice.card_round_is_stale:
-            invoice = refresh_card_payment_state(invoice)
+        # Stripe disabled (v0.1): re-enable by uncommenting.
+        # if invoice.card_round_is_stale:
+        #     invoice = refresh_card_payment_state(invoice)
         serializer = self.get_serializer(invoice)
         return Response(serializer.data)
 

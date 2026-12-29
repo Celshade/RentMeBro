@@ -8,27 +8,21 @@ import pytest
 from django.utils import timezone
 
 from billing.models import Invoice, InvoiceLineItem
-from billing.services import InvoiceLockedError
 from billing.tests.factories import InvoiceLineItemFactory
 from payments.models import InvoiceSettlement
 from payments.services import (
     BtcLineItemError,
-    NothingLeftToChargeError,
     PaymentLockError,
     _excluded_txids,
     attach_btc_payment,
     check_btc_payment,
-    create_payment_intent_for_invoice,
-    handle_payment_intent_succeeded,
     initiate_btc_watch,
-    refresh_payment_state,
     set_line_item_payment_lock,
 )
 from payments.tests.factories import InvoiceSettlementFactory
 from payments.tests.test_services import (
     _btc_enabled_invoice,
     _mock_mempool_requests,
-    _onboarded_invoice,
     _two_line_item_invoice,
 )
 
@@ -124,37 +118,6 @@ class TestCollapseBugFix:
         assert invoice.status != Invoice.Status.PAID
 
 
-class TestFullyBtcAssignedStillBillsFullCard:
-    def test_every_item_assigned_still_bills_full_card(self, mocker):
-        invoice = _onboarded_invoice()
-        invoice.billing_period.landlord.btc_payments_enabled = True
-        invoice.billing_period.landlord.save(
-            update_fields=["btc_payments_enabled"]
-        )
-        only_item = InvoiceLineItemFactory(
-            invoice=invoice, amount=Decimal("500.00")
-        )
-        invoice = attach_btc_payment(
-            invoice, "bc1qexample", line_item_ids=[only_item.id]
-        )
-
-        assert invoice.stripe_portion_usd == invoice.total
-
-        fake_intent = MagicMock(
-            id="pi_full", client_secret="secret",
-            status="requires_payment_method",
-        )
-        fake_intent.to_dict.return_value = {
-            "status": "requires_payment_method"
-        }
-        mocker.patch(
-            "payments.services.stripe.PaymentIntent.create",
-            return_value=fake_intent,
-        )
-        result = create_payment_intent_for_invoice(invoice)
-        assert result is fake_intent
-
-
 class TestPaymentLocks:
     def test_btc_lock_excludes_item_from_both_card_figures(self):
         invoice, gas = _two_line_item_invoice(status=Invoice.Status.SENT)
@@ -174,46 +137,35 @@ class TestPaymentLocks:
 
         assert gas in invoice.btc_line_items.all()
 
-    def test_every_item_btc_locked_leaves_nothing_to_charge(self, mocker):
-        invoice = _onboarded_invoice()
-        invoice.billing_period.landlord.btc_payments_enabled = True
-        invoice.billing_period.landlord.save(
-            update_fields=["btc_payments_enabled"]
-        )
-        item = InvoiceLineItemFactory(
-            invoice=invoice, amount=Decimal("500.00")
-        )
-        invoice = attach_btc_payment(invoice, "bc1qexample")
-        invoice = set_line_item_payment_lock(invoice, item.id, "btc")
-
-        with pytest.raises(NothingLeftToChargeError):
-            create_payment_intent_for_invoice(invoice)
-
-    def test_card_lock_excludes_item_from_btc_quote(self):
+    def test_legacy_card_lock_excludes_item_from_btc_quote(self):
+        """A `card` lock set before Stripe was disabled still holds."""
         invoice, gas = _two_line_item_invoice(status=Invoice.Status.SENT)
         rent = invoice.line_items.get(kind=InvoiceLineItem.Kind.RENT)
         invoice = attach_btc_payment(
             invoice, "bc1qexample", [rent.id, gas.id]
         )
-
-        invoice = set_line_item_payment_lock(invoice, rent.id, "card")
+        rent.payment_lock = InvoiceLineItem.Lock.CARD
+        rent.save(update_fields=["payment_lock"])
 
         assert rent not in invoice.btc_scope_line_items
         assert invoice.btc_portion_usd == Decimal("200.00")
 
-    def test_card_lock_unassigns_item_from_btc(self):
+    def test_card_lock_rejected_while_stripe_disabled(self):
         invoice, gas = _two_line_item_invoice(status=Invoice.Status.SENT)
         invoice = attach_btc_payment(invoice, "bc1qexample", [gas.id])
+
+        with pytest.raises(PaymentLockError):
+            set_line_item_payment_lock(invoice, gas.id, "card")
+
+        gas.refresh_from_db()
+        assert gas.payment_lock == ""
         assert gas in invoice.btc_line_items.all()
-
-        invoice = set_line_item_payment_lock(invoice, gas.id, "card")
-
-        assert gas not in invoice.btc_line_items.all()
 
     def test_btc_scope_rejects_card_locked_item(self):
         invoice, gas = _two_line_item_invoice(status=Invoice.Status.SENT)
         invoice = attach_btc_payment(invoice, "bc1qexample")
-        invoice = set_line_item_payment_lock(invoice, gas.id, "card")
+        gas.payment_lock = InvoiceLineItem.Lock.CARD
+        gas.save(update_fields=["payment_lock"])
 
         with pytest.raises(BtcLineItemError):
             attach_btc_payment(invoice, "bc1qexample", [gas.id])
@@ -313,51 +265,6 @@ class TestDetachClearsRoundState:
         assert invoice.btc_address == ""
         assert invoice.btc_round_is_live is False
         assert invoice.card_full_owed_usd == Decimal("1200.00")
-
-
-class TestPayFull:
-    def test_pay_full_bills_and_snapshots_card_full_owed(self, mocker):
-        invoice, gas = _two_line_item_invoice(status=Invoice.Status.SENT)
-        invoice.billing_period.landlord.stripe_account_id = "acct_landlord"
-        invoice.billing_period.landlord.stripe_charges_enabled = True
-        invoice.billing_period.landlord.save(
-            update_fields=["stripe_account_id", "stripe_charges_enabled"]
-        )
-        invoice = attach_btc_payment(
-            invoice, "bc1qexample", line_item_ids=[gas.id]
-        )
-        fake_intent = MagicMock(
-            id="pi_full_pay", client_secret="secret",
-            status="requires_payment_method",
-        )
-        fake_intent.to_dict.return_value = {
-            "status": "requires_payment_method"
-        }
-        mocker.patch(
-            "payments.services.stripe.PaymentIntent.create",
-            return_value=fake_intent,
-        )
-
-        create_payment_intent_for_invoice(invoice, pay_full=True)
-
-        invoice.refresh_from_db()
-        assert {
-            item.id for item in invoice.stripe_round_line_items.all()
-        } == {item.id for item in invoice.line_items.all()}
-
-        landlord = invoice.billing_period.landlord
-        handle_payment_intent_succeeded(
-            {
-                "id": "pi_full_pay",
-                "metadata": {"invoice_id": str(invoice.id)},
-            },
-            connected_account_id=landlord.stripe_account_id,
-        )
-        settlement = invoice.settlements.get(rail=InvoiceSettlement.Rail.CARD)
-        assert settlement.amount_usd == Decimal("1200.00")
-        assert {item.id for item in settlement.line_items.all()} == {
-            item.id for item in invoice.line_items.all()
-        }
 
 
 class TestPayFullBtcOwedUsd:
@@ -533,168 +440,6 @@ class TestRefreshPaymentStateCatchesRace:
 
         with pytest.raises(BtcLineItemError):
             attach_btc_payment(invoice, "", line_item_ids=None)
-
-
-class TestCardSnapshotAndWebhookIdempotency:
-    def test_redelivered_webhook_does_not_double_settle(self):
-        invoice = _onboarded_invoice(
-            stripe_payment_intent_id="pi_redeliver"
-        )
-        InvoiceLineItemFactory(invoice=invoice, amount=Decimal("50.00"))
-        landlord = invoice.billing_period.landlord
-        payload = {
-            "id": "pi_redeliver",
-            "metadata": {"invoice_id": str(invoice.id)},
-        }
-
-        handle_payment_intent_succeeded(
-            payload, connected_account_id=landlord.stripe_account_id
-        )
-        handle_payment_intent_succeeded(
-            payload, connected_account_id=landlord.stripe_account_id
-        )
-
-        assert invoice.settlements.count() == 1
-
-
-class TestCreatePaymentIntentReprice:
-    def test_reprices_a_stale_reusable_intent(self, mocker):
-        invoice = _onboarded_invoice(
-            stripe_payment_intent_id="pi_stale_amount"
-        )
-        InvoiceLineItemFactory(invoice=invoice, amount=Decimal("200.00"))
-        stale_intent = MagicMock(
-            id="pi_stale_amount", amount=10000,
-            status="requires_payment_method",
-        )
-        mocker.patch(
-            "payments.services.stripe.PaymentIntent.retrieve",
-            return_value=stale_intent,
-        )
-        modified_intent = MagicMock(
-            id="pi_stale_amount", status="requires_payment_method",
-        )
-        modified_intent.to_dict.return_value = {
-            "status": "requires_payment_method"
-        }
-        mock_modify = mocker.patch(
-            "payments.services.stripe.PaymentIntent.modify",
-            return_value=modified_intent,
-        )
-
-        create_payment_intent_for_invoice(invoice)
-
-        mock_modify.assert_called_once_with(
-            "pi_stale_amount",
-            amount=20000,
-            stripe_account="acct_landlord",
-        )
-
-    def test_leaves_a_processing_intent_alone(self, mocker):
-        invoice = _onboarded_invoice(
-            stripe_payment_intent_id="pi_in_flight"
-        )
-        InvoiceLineItemFactory(invoice=invoice, amount=Decimal("200.00"))
-        processing_intent = MagicMock(
-            id="pi_in_flight", amount=10000, status="processing",
-        )
-        processing_intent.to_dict.return_value = {"status": "processing"}
-        mocker.patch(
-            "payments.services.stripe.PaymentIntent.retrieve",
-            return_value=processing_intent,
-        )
-        mock_modify = mocker.patch(
-            "payments.services.stripe.PaymentIntent.modify"
-        )
-
-        result = create_payment_intent_for_invoice(invoice)
-
-        mock_modify.assert_not_called()
-        assert result is processing_intent
-
-    def test_resnapshots_the_scope_even_when_the_amount_is_unchanged(
-        self, mocker
-    ):
-        """A landlord re-scope that leaves the total the same (locking
-        one item to BTC while a same-priced item takes its place) must
-        not leave stripe_round_line_items pointing at the old item.
-        """
-        invoice = _onboarded_invoice(
-            stripe_payment_intent_id="pi_same_amount"
-        )
-        old_item = InvoiceLineItemFactory(
-            invoice=invoice, amount=Decimal("200.00")
-        )
-        invoice.stripe_round_line_items.set([old_item])
-        new_item = InvoiceLineItemFactory(
-            invoice=invoice, amount=Decimal("200.00")
-        )
-        old_item.payment_lock = InvoiceLineItem.Lock.BTC
-        old_item.save(update_fields=["payment_lock"])
-
-        stale_intent = MagicMock(
-            id="pi_same_amount", amount=20000,
-            status="requires_payment_method",
-        )
-        stale_intent.to_dict.return_value = {
-            "status": "requires_payment_method"
-        }
-        mocker.patch(
-            "payments.services.stripe.PaymentIntent.retrieve",
-            return_value=stale_intent,
-        )
-        mock_modify = mocker.patch(
-            "payments.services.stripe.PaymentIntent.modify"
-        )
-
-        create_payment_intent_for_invoice(invoice)
-
-        mock_modify.assert_not_called()  # amount really is unchanged
-        assert {
-            item.id for item in invoice.stripe_round_line_items.all()
-        } == {new_item.id}
-
-
-class TestExpiryAloneDoesNotClearTheSnapshot:
-    def test_a_late_succeeded_settles_the_original_snapshot(self):
-        """A card round's local expiry lapsing must not by itself
-        clear stripe_round_line_items -- only a Stripe-confirmed
-        terminal event may. A `succeeded` webhook that lands after the
-        landlord re-scoped must still settle what was actually quoted,
-        not a scope re-derived from the invoice's current state.
-        """
-        invoice = _onboarded_invoice(
-            stripe_payment_intent_id="pi_late",
-            stripe_intent_status="requires_action",
-            stripe_round_expires_at=(
-                timezone.now() - timedelta(minutes=1)
-            ),
-        )
-        original_item = InvoiceLineItemFactory(
-            invoice=invoice, amount=Decimal("100.00")
-        )
-        invoice.stripe_round_line_items.set([original_item])
-
-        # The round is no longer live locally, so this mutation is
-        # allowed to proceed -- and it changes what a *fresh* quote
-        # would cover.
-        assert original_item.id not in invoice.frozen_line_item_ids
-        InvoiceLineItemFactory(invoice=invoice, amount=Decimal("50.00"))
-
-        handle_payment_intent_succeeded(
-            {
-                "id": "pi_late",
-                "metadata": {"invoice_id": str(invoice.id)},
-            },
-            connected_account_id="acct_landlord",
-        )
-
-        settlement = invoice.settlements.get(
-            rail=InvoiceSettlement.Rail.CARD
-        )
-        assert {
-            item.id for item in settlement.line_items.all()
-        } == {original_item.id}
 
 
 class TestBtcRoundLapseThenRescope:

@@ -1,8 +1,8 @@
 # RentMeBro
 
 RentMeBro is a light-weight rent + utility billing platform for small and independent landlords and
-contractors. Renters pay Landlords directly through Cash App Pay (via Stripe Connect) or on-chain
-Bitcoin (p2p). An optional mileage-based gas/utility add-on tracks and bills a renter (passenger)
+contractors. Renters pay Landlords directly on-chain in Bitcoin (p2p), or the Landlord records a
+manual payment (cash, Cash App, check, other). Stripe Cash App Pay is built but disabled for v0.1. An optional mileage-based gas/utility add-on tracks and bills a renter (passenger)
 for days driven to/from a work-site/etc - based on a customizable mileage profile and weekly gas
 prices.
 
@@ -62,9 +62,9 @@ Please don't open a public issue for vulnerabilities — see
 - From-scratch calendar UI (no third-party calendar library)
 
 **Payments**
-- Stripe Cash App Pay
-- Stripe Connect Standard, per-landlord payouts
 - Bitcoin payment via mempool.space address watching
+- Manual mark-paid (cash, Cash App, check, other)
+- Stripe Cash App Pay + Connect Standard payouts (built, disabled for v0.1)
 - Multi-round / partial settlements (`InvoiceSettlement`)
 - Per-line-item payment locks
 - Webhook handling for both platform and Connect events
@@ -81,7 +81,7 @@ Please don't open a public issue for vulnerabilities — see
   SimpleJWT, Postgres (SQLite for local dev)
   - managed with `uv`
 - **Frontend**: React 19 + TypeScript + Vite, `oxlint`,
-  `@stripe/react-stripe-js`
+  `@stripe/stripe-js` (dormant)
 
 ## Project structure
 
@@ -91,7 +91,7 @@ backend/
     config/    # Django project settings, URLs
     accounts/  # auth, magic links, roles
     billing/   # leases, rent revisions, invoices, gas/mileage
-    payments/  # Stripe Cash App Pay, Connect, BTC watching
+    payments/  # BTC watching, manual payments, dormant Stripe
 frontend/
   src/
     api/         # HTTP client + endpoint wrappers
@@ -118,23 +118,18 @@ uv run python manage.py runserver
 # frontend
 cd frontend
 cp .env.example .env
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ### Local dev (Docker)
 
-```bash
-docker compose up --build
-```
+Docker Compose isn't supported for local dev right now: `docker-compose.yml` still expects a
+frontend Dockerfile, which was removed because the frontend builds to static files. Use the setup
+above instead.
 
-This runs Postgres + backend (`:8000`) + frontend (`:5173`) together.
-Switching the backend from SQLite to Postgres locally only requires setting
-`DATABASE_URL` in `backend/.env` (see `.env.example`) — no code changes
-needed, since `DATABASES` already reads it via django-environ.
-
-The compose setup is written but not yet run/verified in this environment
-(no Docker available here) — verify with `docker compose up` once Docker is
-installed.
+To use Postgres instead of SQLite locally, set `DATABASE_URL` in `backend/.env` (see
+`.env.example`). No code changes are needed.
 
 ## Configuration
 
@@ -154,10 +149,10 @@ commit `.env` itself in local builds or contribution PRs.
 | `DATABASE_URL` | Postgres connection string (unset = SQLite) |
 | `EMAIL_BACKEND` | Django email backend (unset = console backend) |
 | `DEFAULT_FROM_EMAIL` | From address for outgoing email |
-| `STRIPE_SECRET_KEY` | Stripe secret API key |
-| `STRIPE_PUBLISHABLE_KEY` | Stripe publishable API key |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret for the platform webhook endpoint |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | Signing secret for the Connect webhook endpoint |
+| `STRIPE_SECRET_KEY` | Unused while Stripe is disabled (v0.1): Stripe secret API key |
+| `STRIPE_PUBLISHABLE_KEY` | Unused while Stripe is disabled (v0.1): Stripe publishable API key |
+| `STRIPE_WEBHOOK_SECRET` | Unused while Stripe is disabled (v0.1): signing secret for the platform webhook endpoint |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | Unused while Stripe is disabled (v0.1): signing secret for the Connect webhook endpoint |
 | `MEMPOOL_API_BASE_URL` | Base URL for the mempool.space REST API |
 
 **Frontend**
@@ -165,16 +160,17 @@ commit `.env` itself in local builds or contribution PRs.
 | Variable | Purpose |
 |---|---|
 | `VITE_API_BASE_URL` | Backend API base URL |
-| `VITE_STRIPE_PUBLISHABLE_KEY` | Stripe publishable API key |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | Unused while Stripe is disabled (v0.1): Stripe publishable API key |
 | `VITE_MEMPOOL_BASE_URL` | mempool.space base URL, used for tx links |
 
 ## API docs
 
-Interactive schema at `/api/schema/swagger/` (drf-spectacular). Route groups:
+Interactive schema at `/api/schema/swagger/` (drf-spectacular), available only when `DEBUG=True`.
+Route groups:
 
 - `/api/auth/` — accounts, magic-link login
 - `/api/leases/`, `/api/invoices/`, `/api/driven-days/` — billing
-- `/api/payments/...` — Stripe and Bitcoin payment flows
+- `/api/payments/...` — Bitcoin payment flows (Stripe routes are disabled)
 
 ## Testing
 
@@ -186,11 +182,14 @@ uv run pytest
 
 # frontend
 cd frontend
-npm run lint    # oxlint
-npm run build   # tsc -b && vite build
+pnpm lint    # oxlint
+pnpm build   # tsc -b && vite build
 ```
 
 Backend test suites live under `src/{accounts,billing,payments}/tests/`.
+
+The dormant Stripe tests are skipped unless the optional `stripe` dependency group is installed
+(`uv sync --group stripe`, as CI does).
 
 ## License
 

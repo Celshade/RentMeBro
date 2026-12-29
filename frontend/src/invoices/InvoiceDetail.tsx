@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import { STRIPE_ENABLED } from '../api/features';
 import {
   BTC_IRREVERSIBILITY_WARNING,
   formatBillingPeriod,
@@ -166,7 +167,7 @@ function AttachBtcPaymentForm({
   return (
     <form onSubmit={handleSubmit} className="btc-address-form" ref={formRef}>
       <p className="btc-address-disclaimer">
-        Use a separate BTC address for each renter -- a shared address
+        Use a separate BTC address for each renter — a shared address
         makes payments ambiguous to match and can misattribute one
         renter's payment to another's invoice.
       </p>
@@ -366,9 +367,9 @@ export function InvoiceDetail({
   const [lockError, setLockError] = useState<string | null>(null);
   const [nudgeAttach, setNudgeAttach] = useState(false);
   const [markPaidItemId, setMarkPaidItemId] = useState<number | null>(null);
-  const [markPaidRail, setMarkPaidRail] = useState<'cash' | 'check' | 'other'>(
-    'cash'
-  );
+  const [markPaidRail, setMarkPaidRail] = useState<
+    'cash' | 'cashapp' | 'check' | 'other'
+  >('cash');
   const [markPaidNote, setMarkPaidNote] = useState('');
   const [markPaidSubmitting, setMarkPaidSubmitting] = useState(false);
   const [markPaidError, setMarkPaidError] = useState<string | null>(null);
@@ -543,7 +544,7 @@ export function InvoiceDetail({
               <span className="stat-tile__value--muted">—</span>
             )}
           </span>
-          {invoice.is_split_payment && (
+          {STRIPE_ENABLED && invoice.is_split_payment && (
             <span className="stat-tile__meta">
               <PaymentRailGlyph rail="btc" label="Payable in Bitcoin" /> $
               {formatMoney(invoice.btc_portion_usd)} ·{' '}
@@ -638,10 +639,13 @@ export function InvoiceDetail({
                     <BtcTxLink txid={itemTxid} pending={!settlement} />
                   )}
                   {settlement &&
-                    ['cash', 'check', 'other'].includes(settlement.rail) &&
+                    ['cash', 'cashapp', 'check', 'other'].includes(
+                      settlement.rail
+                    ) &&
                     (() => {
                       const manualRail = settlement.rail as
                         | 'cash'
+                        | 'cashapp'
                         | 'check'
                         | 'other';
                       const manualLabel =
@@ -666,6 +670,7 @@ export function InvoiceDetail({
                   {canLockPayments && !frozen && (
                     <select
                       className="payment-lock-select"
+                      aria-label={`Payment method for ${item.description}`}
                       value={item.payment_lock}
                       disabled={lockingItemId !== null}
                       onChange={(e) =>
@@ -677,7 +682,9 @@ export function InvoiceDetail({
                     >
                       <option value="">Any method</option>
                       <option value="btc">BTC only</option>
-                      <option value="card">Card only</option>
+                      <option value="card" disabled={!STRIPE_ENABLED}>
+                        Card only{!STRIPE_ENABLED && ' (Unavailable)'}
+                      </option>
                     </select>
                   )}
                 </span>
@@ -690,19 +697,25 @@ export function InvoiceDetail({
 
       {markPaidItemId !== null && (
         <div className="mark-paid-modal-overlay">
-          <div className="mark-paid-modal card">
-            <h2>Mark paid</h2>
+          <div
+            className="mark-paid-modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mark-paid-modal-title"
+          >
+            <h2 id="mark-paid-modal-title">Mark paid</h2>
             <label>
               Method
               <select
                 value={markPaidRail}
                 onChange={(e) =>
                   setMarkPaidRail(
-                    e.target.value as 'cash' | 'check' | 'other'
+                    e.target.value as 'cash' | 'cashapp' | 'check' | 'other'
                   )
                 }
               >
                 <option value="cash">Cash</option>
+                <option value="cashapp">Cash App</option>
                 <option value="check">Check</option>
                 <option value="other">Other</option>
               </select>
@@ -726,6 +739,7 @@ export function InvoiceDetail({
               </button>
               <button
                 type="button"
+                className="button--primary"
                 onClick={handleMarkPaid}
                 disabled={markPaidSubmitting}
               >
