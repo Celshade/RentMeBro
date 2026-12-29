@@ -124,18 +124,12 @@ pnpm dev
 
 ### Local dev (Docker)
 
-```bash
-docker compose up --build
-```
+Docker Compose isn't supported for local dev right now: `docker-compose.yml` still expects a
+frontend Dockerfile, which was removed because the frontend builds to static files. Use the setup
+above instead.
 
-This runs Postgres + backend (`:8000`) + frontend (`:5173`) together.
-Switching the backend from SQLite to Postgres locally only requires setting
-`DATABASE_URL` in `backend/.env` (see `.env.example`) — no code changes
-needed, since `DATABASES` already reads it via django-environ.
-
-The compose setup is written but not yet run/verified in this environment
-(no Docker available here) — verify with `docker compose up` once Docker is
-installed.
+To use Postgres instead of SQLite locally, set `DATABASE_URL` in `backend/.env` (see
+`.env.example`). No code changes are needed.
 
 ## Configuration
 
@@ -171,7 +165,8 @@ commit `.env` itself in local builds or contribution PRs.
 
 ## API docs
 
-Interactive schema at `/api/schema/swagger/` (drf-spectacular). Route groups:
+Interactive schema at `/api/schema/swagger/` (drf-spectacular), available only when `DEBUG=True`.
+Route groups:
 
 - `/api/auth/` — accounts, magic-link login
 - `/api/leases/`, `/api/invoices/`, `/api/driven-days/` — billing
