@@ -107,7 +107,7 @@ export function LandlordDashboard({
   //   }
   // }
 
-  if (leases === null) return null;
+  if (leases === null) return <p className="empty-state">Loading…</p>;
 
   // Stripe disabled (v0.1): re-enable by uncommenting.
   // if (showPaymentSettings) {

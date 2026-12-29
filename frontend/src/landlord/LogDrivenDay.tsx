@@ -197,7 +197,7 @@ export function LogDrivenDay({
           Delete day
         </button>
       )}
-      {status && <p>{status}</p>}
+      {status && <p role="status">{status}</p>}
     </form>
   );
 }

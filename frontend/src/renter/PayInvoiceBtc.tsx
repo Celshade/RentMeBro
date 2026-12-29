@@ -73,7 +73,7 @@ function statusCopy(
   expired: boolean
 ): string {
   if (btcStatus.status === 'underpaid' && btcStatus.remainder_owed_usd) {
-    return `Payment was short -- $${formatMoney(
+    return `Payment was short — $${formatMoney(
       btcStatus.remainder_owed_usd
     )} still owed`;
   }
@@ -116,7 +116,7 @@ function BtcClaimForm({ invoiceId }: { invoiceId: number }) {
   if (claim) {
     return (
       <p className="pay-invoice-btc__claim-submitted">
-        Claim submitted for <code>{claim.txid}</code> -- pending landlord
+        Claim submitted for <code>{claim.txid}</code> — pending landlord
         review.
       </p>
     );
@@ -137,7 +137,7 @@ function BtcClaimForm({ invoiceId }: { invoiceId: number }) {
   return (
     <form className="pay-invoice-btc__claim-form" onSubmit={submit}>
       <label htmlFor="btc-claim-txid">
-        Enter the transaction id you sent -- the landlord will review it.
+        Enter the transaction id you sent — the landlord will review it.
       </label>
       <input
         id="btc-claim-txid"
@@ -361,7 +361,7 @@ export function PayInvoiceBtc({
         <p className="pay-invoice-btc__seen-sub">Waiting for confirmation…</p>
         <BtcTxLink txid={btcStatus.btc_txid} pending />
         <p className="pay-invoice-btc__seen-note">
-          You're done -- no need to send again. This usually confirms
+          You're done — no need to send again. This usually confirms
           within an hour, and you can close this page.
         </p>
       </div>
@@ -406,7 +406,7 @@ export function PayInvoiceBtc({
               checked={payFull}
               onChange={(e) => setPayFull(e.target.checked)}
             />
-            Pay full balance by BTC instead -- $
+            Pay full balance by BTC instead — $
             {formatMoney(fullOwedUsd)}
           </label>
         ) : (
@@ -416,8 +416,12 @@ export function PayInvoiceBtc({
         )}
         {quoteRequested ? (
           <>
-            <p>BTC price is temporarily unavailable.</p>
-            <button type="button" onClick={generateQuote}>
+            <p role="status">BTC price is temporarily unavailable.</p>
+            <button
+              type="button"
+              className="button--primary"
+              onClick={generateQuote}
+            >
               Try again
             </button>
           </>
@@ -428,7 +432,11 @@ export function PayInvoiceBtc({
               minutes once you generate a quote. Generate it when
               you're ready to send.
             </p>
-            <button type="button" onClick={generateQuote}>
+            <button
+              type="button"
+              className="button--primary"
+              onClick={generateQuote}
+            >
               {priorRoundSettled ? 'Pay the rest' : 'Generate quote'}
             </button>
           </>
@@ -455,8 +463,12 @@ export function PayInvoiceBtc({
           totalUsd={btcStatus.btc_owed_usd}
           note={note}
         />
-        <p>{statusCopy(btcStatus, true)}</p>
-        <button type="button" onClick={generateQuote}>
+        <p role="status">{statusCopy(btcStatus, true)}</p>
+        <button
+          type="button"
+          className="button--primary"
+          onClick={generateQuote}
+        >
           Generate a new quote
         </button>
         <BtcClaimForm invoiceId={invoiceId} />
@@ -496,7 +508,7 @@ export function PayInvoiceBtc({
       <p className="pay-invoice-btc__expiry">
         (expires {formatClockTime(btcStatus.btc_watch_expires_at)})
       </p>
-      <p>{statusCopy(btcStatus, false)}</p>
+      <p role="status">{statusCopy(btcStatus, false)}</p>
       <button type="button" onClick={cancelQuote}>
         Cancel payment
       </button>

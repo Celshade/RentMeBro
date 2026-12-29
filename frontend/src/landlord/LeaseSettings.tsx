@@ -273,7 +273,7 @@ export function LeaseSettings({
             <button type="button" onClick={onCancel}>
               Cancel
             </button>
-            {mileageStatus && <p>{mileageStatus}</p>}
+            {mileageStatus && <p role="status">{mileageStatus}</p>}
           </form>
         </>
       )}
@@ -338,7 +338,7 @@ export function LeaseSettings({
             <button type="button" onClick={onCancel}>
               Cancel
             </button>
-            {priceStatus && <p>{priceStatus}</p>}
+            {priceStatus && <p role="status">{priceStatus}</p>}
           </form>
         </>
       )}

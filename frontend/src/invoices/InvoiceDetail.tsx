@@ -167,7 +167,7 @@ function AttachBtcPaymentForm({
   return (
     <form onSubmit={handleSubmit} className="btc-address-form" ref={formRef}>
       <p className="btc-address-disclaimer">
-        Use a separate BTC address for each renter -- a shared address
+        Use a separate BTC address for each renter — a shared address
         makes payments ambiguous to match and can misattribute one
         renter's payment to another's invoice.
       </p>
@@ -670,6 +670,7 @@ export function InvoiceDetail({
                   {canLockPayments && !frozen && (
                     <select
                       className="payment-lock-select"
+                      aria-label={`Payment method for ${item.description}`}
                       value={item.payment_lock}
                       disabled={lockingItemId !== null}
                       onChange={(e) =>
@@ -696,8 +697,13 @@ export function InvoiceDetail({
 
       {markPaidItemId !== null && (
         <div className="mark-paid-modal-overlay">
-          <div className="mark-paid-modal card">
-            <h2>Mark paid</h2>
+          <div
+            className="mark-paid-modal card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mark-paid-modal-title"
+          >
+            <h2 id="mark-paid-modal-title">Mark paid</h2>
             <label>
               Method
               <select
@@ -733,6 +739,7 @@ export function InvoiceDetail({
               </button>
               <button
                 type="button"
+                className="button--primary"
                 onClick={handleMarkPaid}
                 disabled={markPaidSubmitting}
               >

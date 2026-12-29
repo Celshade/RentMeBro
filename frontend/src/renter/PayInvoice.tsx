@@ -108,12 +108,16 @@ export function PayInvoice({
           mount lived here; restore them from git history alongside the
           state above. */}
       {hasBtcOption && (
-        <div className="pay-invoice__mode-toggle">
+        <div
+          className="pay-invoice__mode-toggle"
+          role="group"
+          aria-label="Payment method"
+        >
           <button type="button" disabled>
             Pay with Cash App
             <span className="badge">Unavailable</span>
           </button>
-          <button type="button" disabled>
+          <button type="button" aria-pressed={true}>
             Pay with BTC
           </button>
         </div>

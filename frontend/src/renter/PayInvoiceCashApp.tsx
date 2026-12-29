@@ -252,7 +252,7 @@ export function PayInvoiceCashApp({
             )
           </p>
         )}
-        <p>Waiting for payment...</p>
+        <p role="status">Waiting for payment...</p>
         <button type="button" onClick={handleCancel} disabled={cancelling}>
           {cancelling ? 'Cancelling...' : 'Cancel payment'}
         </button>
@@ -265,14 +265,21 @@ export function PayInvoiceCashApp({
   return (
     <div>
       {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={handlePay} disabled={submitting}>
-        {submitting ? 'Starting...' : 'Pay with Cash App'}
-      </button>
-      {canCancel && (
-        <button type="button" onClick={handleCancel} disabled={cancelling}>
-          {cancelling ? 'Cancelling...' : 'Cancel payment'}
+      <div className="pay-invoice__actions">
+        <button
+          type="button"
+          className="button--primary"
+          onClick={handlePay}
+          disabled={submitting}
+        >
+          {submitting ? 'Starting...' : 'Pay with Cash App'}
         </button>
-      )}
+        {canCancel && (
+          <button type="button" onClick={handleCancel} disabled={cancelling}>
+            {cancelling ? 'Cancelling...' : 'Cancel payment'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
