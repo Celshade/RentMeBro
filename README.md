@@ -118,7 +118,8 @@ uv run python manage.py runserver
 # frontend
 cd frontend
 cp .env.example .env
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ### Local dev (Docker)
@@ -186,8 +187,8 @@ uv run pytest
 
 # frontend
 cd frontend
-npm run lint    # oxlint
-npm run build   # tsc -b && vite build
+pnpm lint    # oxlint
+pnpm build   # tsc -b && vite build
 ```
 
 Backend test suites live under `src/{accounts,billing,payments}/tests/`.
